@@ -385,6 +385,24 @@ code { overflow: auto; padding: 7px 9px; border-radius: 6px; color: var(--coral-
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .mobile-menu, .mobile-close, .mobile-overlay, .mobile-sync-fab { display: none; }
 
+.setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; }
+.setting-toggle-copy { display: grid; gap: 5px; color: var(--ink); font-size: .75rem; }
+.setting-toggle-copy small { color: var(--muted); font-size: .65rem; line-height: 1.45; }
+.setting-toggle input { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--coral); cursor: pointer; }
+
+@keyframes control-hover-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -1px 0; }
+  50% { translate: 1px 0; }
+  75% { translate: -1px 0; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(button:not(:disabled), a[href], input:not(:disabled):not([type='hidden']), select:not(:disabled), textarea:not(:disabled), summary, [role='button']:not([aria-disabled='true']), [role='checkbox']:not([aria-disabled='true']), [role='radio']:not([aria-disabled='true']), [role='switch']:not([aria-disabled='true']), [role='tab']:not([aria-disabled='true'])):hover {
+    animation: control-hover-shake 120ms steps(4, end) 1;
+  }
+}
+
 @media (max-width: 1100px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .toolbar { flex-wrap: wrap; }
