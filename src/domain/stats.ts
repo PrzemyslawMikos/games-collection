@@ -66,7 +66,7 @@ export interface CollectionStats {
   completionProgress: number
 }
 
-const sumByCurrency = (values: Array<{ amount: number | null; currency: string }>): CurrencyTotal[] => {
+export const sumByCurrency = (values: Array<{ amount: number | null; currency: string }>): CurrencyTotal[] => {
   const totals = new Map<string, number>()
   for (const value of values) {
     if (value.amount === null) continue

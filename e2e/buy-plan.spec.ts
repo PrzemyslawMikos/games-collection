@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 test('shows purchase plans and reuses the plan edit modal', async ({ page }) => {
-  await page.goto('./import-export')
-  await page.getByRole('button', { name: 'Załaduj dane przykładowe' }).click()
+  await page.goto('./settings/data')
+  await page.getByRole('button', { name: 'Załaduj demo gier' }).click()
+  await page.getByRole('link', { name: 'Kolekcja Gier' }).click()
   await page.getByRole('link', { name: 'Plan zakupów' }).click()
 
   await expect(page.getByRole('heading', { name: 'Co kupić dalej' })).toBeVisible()

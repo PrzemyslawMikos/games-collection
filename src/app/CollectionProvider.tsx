@@ -24,10 +24,13 @@ import {
   type CollectionData,
 } from '../domain/model'
 import { calculateStats } from '../domain/stats'
-import { mergeMockCollection } from '../domain/mockData'
+import { mergeMockCollection, mergeMockRepairData, removeDemoData } from '../domain/mockData'
+import type { RepairsData } from '../domain/repairs/model'
+import { calculateRepairsStats } from '../domain/repairs/stats'
+import * as workflow from '../domain/repairs/workflow'
 import { useTranslation } from '../i18n'
 import { LocalizedError, localizedErrorMessage } from '../i18n/errors'
-import { CollectionContext, type CollectionContextValue } from './collectionContext'
+import { CollectionContext, type CollectionContextValue, type RepairOutcome } from './collectionContext'
 import { remoteVersionChanged } from './syncState'
 
 const repository = new GitHubCollectionRepository()
@@ -80,6 +83,14 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
     setDirty(true)
   }
 
+  /** Repair actions compute their result from the latest data synchronously, so callers can use the outcome right away. */
+  const commitRepairs = (repairs: RepairsData): void => {
+    const next = withTimestamp({ ...latestData.current, repairs })
+    latestData.current = next
+    setData(next)
+    setDirty(true)
+  }
+
   const saveLocal = async (): Promise<void> => {
     await saveLocalCollection(latestData.current, latestRemoteSha.current)
     setDirty(false)
@@ -129,6 +140,12 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CollectionContextValue>(
     () => {
+      const commitResult = <T,>(result: { ok: true; repairs: RepairsData } | { ok: false; error: workflow.RepairError }, value: T): RepairOutcome<T> => {
+        if (!result.ok) return result
+        commitRepairs(result.repairs)
+        return { ok: true, value }
+      }
+
       const updateMockDataState = (loaded: boolean): void => {
         setMockDataLoaded(loaded)
         void saveMockDataState(loaded).catch(() => setError(t('errors.localSave')))
@@ -137,6 +154,7 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
       return {
         data,
         stats: calculateStats(data),
+        repairsStats: calculateRepairsStats(data.repairs),
         loading,
         saving,
         dirty,
@@ -154,17 +172,56 @@ export function CollectionProvider({ children }: { children: ReactNode }) {
         setDirty(true)
         updateMockDataState(false)
       },
-      loadMockData: () => {
-        const merged = mergeMockCollection(latestData.current)
-        setData(withTimestamp(merged.data))
+      loadMockData: (kind) => {
+        let next = latestData.current
+        const result = { addedGames: 0, addedEntries: 0, addedPlans: 0, addedItems: 0, addedBatches: 0 }
+        if (kind !== 'repairs') {
+          const merged = mergeMockCollection(next)
+          next = merged.data
+          Object.assign(result, { addedGames: merged.addedGames, addedEntries: merged.addedEntries, addedPlans: merged.addedPlans })
+        }
+        if (kind !== 'games') {
+          const merged = mergeMockRepairData(next)
+          next = merged.data
+          Object.assign(result, { addedItems: merged.addedItems, addedBatches: merged.addedBatches })
+        }
+        const timestamped = withTimestamp(next)
+        latestData.current = timestamped
+        setData(timestamped)
         setDirty(true)
         updateMockDataState(true)
-        return {
-          addedGames: merged.addedGames,
-          addedEntries: merged.addedEntries,
-          addedPlans: merged.addedPlans,
-        }
+        return result
       },
+      removeDemoData: () => {
+        const next = withTimestamp(removeDemoData(latestData.current))
+        latestData.current = next
+        setData(next)
+        setDirty(true)
+        updateMockDataState(false)
+      },
+      createRepairItem: (values) => {
+        const created = workflow.addRepairItem(latestData.current.repairs, values)
+        commitRepairs(created.repairs)
+        return created.item
+      },
+      updateRepairItem: (itemId, patch) => commitRepairs(workflow.updateRepairItem(latestData.current.repairs, itemId, patch)),
+      applyRepairStatus: (itemId, values) => commitResult(workflow.applyStatusForm(latestData.current.repairs, itemId, values), undefined),
+      moveRepairItem: (itemId, status, date) => commitRepairs(workflow.moveRepairItem(latestData.current.repairs, itemId, status, date)),
+      setRepairStatusDate: (itemId, date) => commitRepairs(workflow.setCurrentStatusDate(latestData.current.repairs, itemId, date)),
+      splitRepairItem: (rootId, values) => {
+        const result = workflow.splitOffItem(latestData.current.repairs, rootId, values)
+        if (!result.ok) return result
+        commitRepairs(result.repairs)
+        return { ok: true, value: result.item }
+      },
+      deleteRepairItem: (itemId) => commitResult(workflow.deleteRepairItem(latestData.current.repairs, itemId), undefined),
+      addStockBatch: (values) => {
+        const created = workflow.addStockBatch(latestData.current.repairs, values)
+        commitRepairs(created.repairs)
+        return created.batch
+      },
+      updateStockBatch: (batchId, values) => commitResult(workflow.updateStockBatch(latestData.current.repairs, batchId, values), undefined),
+      deleteStockBatch: (batchId) => commitResult(workflow.deleteStockBatch(latestData.current.repairs, batchId), undefined),
       addGame: (title) => {
         if (!title.trim()) return null
         const game = createGame(title)

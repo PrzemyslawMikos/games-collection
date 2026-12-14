@@ -17,11 +17,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Kolekcja Gier',
-        short_name: 'Kolekcja Gier',
-        description: 'Prywatny katalog kolekcji gier fizycznych',
+        name: 'Retro Warsztat',
+        short_name: 'Retro Warsztat',
+        description: 'Kolekcja gier i serwis konsol w jednym miejscu',
         theme_color: '#f4efe6',
         background_color: '#f4efe6',
         display: 'standalone',
@@ -29,12 +29,10 @@ export default defineConfig({
         scope: '/games-collection/',
         start_url: '/games-collection/',
         icons: [
-          {
-            src: '/games-collection/favicon.svg',
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any maskable',
-          },
+          { src: '/games-collection/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: '/games-collection/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/games-collection/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/games-collection/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),

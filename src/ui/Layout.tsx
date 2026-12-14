@@ -1,24 +1,39 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { AlertTriangle, CalendarDays, Cloud, CloudOff, Download, Gamepad2, LayoutDashboard, Menu, Moon, PackageOpen, Settings, Sun, Upload, X } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { AlertTriangle, Cloud, CloudOff, Download, LayoutGrid, Menu, Moon, ScanLine, Sun, Upload, X } from 'lucide-react'
+import { appById, apps, saveLastApp, setActiveApp, type AppId } from '../app/apps'
 import { useCollection } from '../app/useCollection'
+import { findByCode } from '../domain/repairs/codes'
 import { useTranslation } from '../i18n'
 import { applyThemePreference, getThemePreference, resolveTheme, saveThemePreference, type ThemePreference } from './theme'
 
-const navItems = [
-  { to: '/', label: 'nav.dashboard', icon: LayoutDashboard, end: true },
-  { to: '/collection', label: 'nav.collection', icon: Gamepad2 },
-  { to: '/buy-plan', label: 'nav.buyPlan', icon: CalendarDays },
-  { to: '/games', label: 'nav.games', icon: PackageOpen },
-  { to: '/import-export', label: 'nav.importExport', icon: Download },
-  { to: '/settings', label: 'nav.settings', icon: Settings },
-]
-
-export function Layout() {
-  const { auth, dirty, remoteChanged, saving, error, mockDataLoaded, sync, loadRemote, login, completeLogin, loginPrompt, setError } = useCollection()
+export function Layout({ appId }: { appId: AppId }) {
+  const { auth, data, dirty, remoteChanged, saving, error, mockDataLoaded, sync, loadRemote, login, completeLogin, loginPrompt, setError } = useCollection()
   const { locale, setLocale, t } = useTranslation()
+  const navigate = useNavigate()
+  const app = appById(appId)
+  const AppIcon = app.icon
   const [menuOpen, setMenuOpen] = useState(false)
   const [themePreference, setThemePreference] = useState<ThemePreference>(() => getThemePreference())
+  const [lookup, setLookup] = useState('')
+  const [lookupMissing, setLookupMissing] = useState(false)
+
+  useEffect(() => {
+    setActiveApp(appId)
+    if (appId !== 'settings') saveLastApp(appId)
+  }, [appId])
+
+  const runLookup = (event: FormEvent): void => {
+    event.preventDefault()
+    const found = findByCode(data.repairs, lookup)
+    if (!found) {
+      setLookupMissing(true)
+      return
+    }
+    setLookup('')
+    setLookupMissing(false)
+    navigate(found.type === 'item' ? `/repairs/items/${found.id}` : `/repairs/stock?batch=${found.id}`)
+  }
 
   useEffect(() => {
     applyThemePreference(themePreference)
@@ -60,20 +75,26 @@ export function Layout() {
     <div className="app-frame">
       <aside className={`sidebar${menuOpen ? ' sidebar-open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark"><Gamepad2 size={21} /></div>
+          <div className="brand-mark"><AppIcon size={21} /></div>
           <div>
-            <strong>{t('layout.brand')}</strong>
-            <span>{t('layout.tagline')}</span>
+            <strong>{t(app.name)}</strong>
+            <span>{t(app.tagline)}</span>
           </div>
           <button className="icon-button mobile-close" type="button" aria-label={t('layout.closeMenu')} onClick={() => setMenuOpen(false)}>
             <X size={18} />
           </button>
         </div>
+        <nav className="app-switcher" aria-label={t('layout.switchApp')}>
+          <Link to="/" className="app-switch app-switch-home" aria-label={t('layout.allApps')} title={t('layout.allApps')} onClick={() => setMenuOpen(false)}><LayoutGrid size={16} /></Link>
+          {apps.map(({ id, basePath, name, icon: Icon }) => (
+            <Link key={id} to={basePath} className={`app-switch app-switch-${id}${id === appId ? ' active' : ''}`} aria-label={t(name)} aria-current={id === appId ? 'true' : undefined} title={t(name)} onClick={() => setMenuOpen(false)}><Icon size={16} /></Link>
+          ))}
+        </nav>
         <nav className="main-nav" aria-label={t('layout.mainNavigation')}>
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {app.navItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} onClick={() => setMenuOpen(false)}>
               <Icon size={18} />
-              <span>{t(label as Parameters<typeof t>[0])}</span>
+              <span>{t(label)}</span>
             </NavLink>
           ))}
         </nav>
@@ -102,7 +123,13 @@ export function Layout() {
           <button className="icon-button mobile-menu" type="button" aria-label={t('layout.openMenu')} onClick={() => setMenuOpen(true)}>
             <Menu size={21} />
           </button>
-          <div className="topbar-spacer" />
+          {appId === 'repairs' ? (
+            <form className={`code-lookup${lookupMissing ? ' code-lookup-missing' : ''}`} role="search" onSubmit={runLookup}>
+              <ScanLine size={16} />
+              <input value={lookup} maxLength={6} placeholder={t('layout.codeLookup')} aria-label={t('layout.codeLookup')} aria-invalid={lookupMissing} onChange={(event) => { setLookup(event.target.value.toUpperCase()); setLookupMissing(false) }} />
+              {lookupMissing && <span className="code-lookup-error" role="status">{t('layout.codeNotFound')}</span>}
+            </form>
+          ) : <div className="topbar-spacer" />}
           <div className="sync-status">
             <span className={`status-dot ${dirty ? 'status-dot-dirty' : 'status-dot-ok'}`} />
             {dirty ? t('layout.unsavedChanges') : t('layout.localDataCurrent')}

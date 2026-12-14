@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyCollection, createEntry, createGame } from './model'
 import { parseJsonCollection } from './jsonImporter'
+import { mergeMockRepairData } from './mockData'
 
 describe('JSON collection import', () => {
   it('parses an exported collection', () => {
@@ -17,11 +18,30 @@ describe('JSON collection import', () => {
     const collection = createEmptyCollection()
     const legacy = { ...collection, schemaVersion: 1 }
     delete (legacy as Partial<typeof legacy>).futurePlayGameIds
+    delete (legacy as Partial<typeof legacy>).repairs
 
     expect(parseJsonCollection(JSON.stringify(legacy))).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       futurePlayGameIds: [],
+      repairs: { nextCode: 1, items: [], stock: [] },
     })
+  })
+
+  it('migrates version 2 collections by adding empty repairs data', () => {
+    const collection = createEmptyCollection()
+    const previous = { ...collection, schemaVersion: 2 }
+    delete (previous as Partial<typeof previous>).repairs
+
+    expect(parseJsonCollection(JSON.stringify(previous))).toMatchObject({
+      schemaVersion: 3,
+      repairs: { nextCode: 1, items: [], stock: [] },
+    })
+  })
+
+  it('round-trips repairs data', () => {
+    const collection = mergeMockRepairData(createEmptyCollection()).data
+
+    expect(parseJsonCollection(JSON.stringify(collection))).toEqual(collection)
   })
 
   it('normalizes future-play references to five currently owned games', () => {
@@ -38,5 +58,6 @@ describe('JSON collection import', () => {
 
   it('rejects data that does not match the collection schema', () => {
     expect(() => parseJsonCollection(JSON.stringify({ schemaVersion: 3 }))).toThrow()
+    expect(() => parseJsonCollection(JSON.stringify({ ...createEmptyCollection(), schemaVersion: 4 }))).toThrow()
   })
 })

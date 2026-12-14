@@ -16,8 +16,7 @@ const importedCollection = {
 }
 
 test('imports a local JSON backup and replaces the collection', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Import i kopie' }).click()
+  await page.goto('./settings/data')
 
   await page.locator('input[accept="application/json,.json"]').setInputFiles({
     name: 'backup.json',
@@ -26,13 +25,13 @@ test('imports a local JSON backup and replaces the collection', async ({ page })
   })
 
   await expect(page.getByRole('status')).toContainText('Dane zostały zaimportowane lokalnie.')
-  await page.getByRole('link', { name: 'Kolekcja' }).click()
+  await page.getByRole('link', { name: 'Kolekcja Gier' }).click()
+  await page.getByRole('link', { name: 'Kolekcja', exact: true }).click()
   await expect(page.getByText('Imported game')).toBeVisible()
 })
 
 test('shows an error and keeps the current collection for an invalid JSON backup', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Import i kopie' }).click()
+  await page.goto('./settings/data')
 
   await page.locator('input[accept="application/json,.json"]').setInputFiles({
     name: 'invalid.json',
@@ -44,13 +43,13 @@ test('shows an error and keeps the current collection for an invalid JSON backup
 })
 
 test('loads mock data, persists the warning, and translates it', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Import i kopie' }).click()
-  await page.getByRole('button', { name: 'Załaduj dane przykładowe' }).click()
+  await page.goto('./settings/data')
+  await page.getByRole('button', { name: 'Załaduj demo gier' }).click()
 
   await expect(page.locator('.mock-data-banner')).toContainText('Dane przykładowe są załadowane.')
-  await expect(page.locator('.success-banner')).toContainText('Dane przykładowe załadowane. Dodano tytułów: 27, egzemplarzy: 21, planów: 9.')
-  await page.getByRole('link', { name: 'Kolekcja' }).click()
+  await expect(page.locator('.success-banner')).toContainText('Dane przykładowe załadowane. Gry: tytułów 27, egzemplarzy 21, planów 9.')
+  await page.getByRole('link', { name: 'Kolekcja Gier' }).click()
+  await page.getByRole('link', { name: 'Kolekcja', exact: true }).click()
   await expect(page.getByText('Astro Bot')).toBeVisible()
   await expect(page.locator('.mock-data-banner')).toBeVisible()
 
@@ -58,4 +57,18 @@ test('loads mock data, persists the warning, and translates it', async ({ page }
   await expect(page.locator('.mock-data-banner')).toContainText('Mock data is loaded.')
   await page.reload()
   await expect(page.locator('.mock-data-banner')).toContainText('Mock data is loaded.')
+})
+
+test('loads repairs demo data and removes only demo records', async ({ page }) => {
+  await page.goto('./settings/data')
+  await page.getByRole('button', { name: 'Załaduj oba' }).click()
+  await expect(page.locator('.success-banner')).toContainText('Serwis: przedmiotów 15, partii części 3.')
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('button', { name: 'Usuń dane przykładowe' }).click()
+  await expect(page.locator('.success-banner')).toContainText('Dane przykładowe zostały usunięte.')
+  await expect(page.locator('.mock-data-banner')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Serwis Konsol' }).click()
+  await page.getByRole('link', { name: 'Przedmioty' }).click()
+  await expect(page.getByRole('heading', { name: 'Brak przedmiotów' })).toBeVisible()
 })

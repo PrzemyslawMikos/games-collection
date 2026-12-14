@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('renders dashboard charts and their empty states', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('./games')
   await expect(page.getByRole('heading', { name: 'Rozkład kolekcji' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Stan posiadania' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Status ukończenia' })).toBeVisible()
@@ -17,9 +17,9 @@ test('renders dashboard charts and their empty states', async ({ page }) => {
 })
 
 test('shows the five-game future-play queue and keeps actions within a mobile viewport', async ({ page }) => {
-  await page.goto('./import-export')
-  await page.getByRole('button', { name: 'Załaduj dane przykładowe' }).click()
-  await page.getByRole('link', { name: 'Przegląd' }).click()
+  await page.goto('./settings/data')
+  await page.getByRole('button', { name: 'Załaduj demo gier' }).click()
+  await page.getByRole('link', { name: 'Kolekcja Gier' }).click()
 
   const futurePlay = page.locator('.future-play-panel')
   await expect(futurePlay.getByRole('heading', { name: 'Do zagrania' })).toBeVisible()
@@ -36,7 +36,7 @@ test('shows the five-game future-play queue and keeps actions within a mobile vi
   await futurePlay.getByRole('button', { name: 'Oznacz jako ukończoną' }).first().click()
   await expect(futurePlay.locator('.future-play-row')).toHaveCount(4)
 
-  await page.goto('./collection')
+  await page.goto('./games/collection')
   const finishedGame = page.locator('.game-group').filter({ hasText: 'Elden Ring' })
   await finishedGame.locator('.group-toggle').click()
   await expect(finishedGame.locator('.entry-row .pill-completed')).toBeVisible()
@@ -44,20 +44,39 @@ test('shows the five-game future-play queue and keeps actions within a mobile vi
 
 test('switches language and keeps the preference after navigation', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Ustawienia' }).click()
+  await page.getByRole('link', { name: /^Ustawienia/ }).click()
   await page.getByLabel('Język aplikacji', { exact: true }).selectOption('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('link', { name: 'Overview' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Games Collection' }).click()
   await expect(page.getByRole('heading', { name: /Your collection/ })).toBeVisible()
-  await page.goto('/')
+  await page.goto('./games')
   await expect(page.getByRole('heading', { name: /Your collection/ })).toBeVisible()
 })
 
-test('adds and displays a canonical game', async ({ page }) => {
+test('opens each app from the launcher and switches between them', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Czym się dziś zajmujemy?' })).toBeVisible()
+  await page.getByRole('link', { name: /^Serwis Konsol/ }).click()
+  await expect(page).toHaveURL(/\/repairs$/)
+  await expect(page.locator('html')).toHaveAttribute('data-app', 'repairs')
+  await page.getByRole('link', { name: 'Kolekcja Gier' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-app', 'games')
+  await page.getByRole('link', { name: 'Wszystkie aplikacje' }).click()
+  await expect(page.getByRole('heading', { name: 'Czym się dziś zajmujemy?' })).toBeVisible()
+})
+
+test('redirects old addresses to their new homes', async ({ page }) => {
+  await page.goto('./collection')
+  await expect(page).toHaveURL(/\/games\/collection$/)
+  await page.goto('./import-export')
+  await expect(page).toHaveURL(/\/settings\/data$/)
+})
+
+test('adds and displays a canonical game', async ({ page }) => {
+  await page.goto('./games')
   await expect(page.getByRole('heading', { name: /Twoja kolekcja/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Kolekcja' }).click()
+  await page.getByRole('link', { name: 'Kolekcja', exact: true }).click()
   await expect(page.locator('.filter-tabs').getByRole('button', { name: 'Ukończone', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Dodaj grę' }).first().click()
   await page.getByLabel('Tytuł gry').fill('Testowy tytuł')
@@ -132,7 +151,7 @@ test('adds and displays a canonical game', async ({ page }) => {
     expect(missingPriceBox.y + missingPriceBox.height).toBeLessThanOrEqual(missingPriceActionsBox.y)
   }
 
-  await page.goto('./games')
+  await page.goto('./games/titles')
   const gameCard = page.locator('.canonical-card').filter({ hasText: 'Testowy tytuł' })
   await expect(gameCard).toBeVisible()
   const cardBox = await gameCard.boundingBox()
@@ -146,8 +165,8 @@ test('adds and displays a canonical game', async ({ page }) => {
 })
 
 test('suggests existing values and creates new platform and currency values', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Kolekcja' }).click()
+  await page.goto('./games')
+  await page.getByRole('link', { name: 'Kolekcja', exact: true }).click()
   await page.getByRole('button', { name: 'Dodaj grę' }).first().click()
   await page.getByLabel('Tytuł gry').fill('Sugestie testowe')
   await page.getByRole('button', { name: 'Dodaj grę' }).last().click()

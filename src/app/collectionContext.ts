@@ -1,12 +1,27 @@
 import { createContext } from 'react'
 import type { CollectionData, Game, GameEntry, GamePlan } from '../domain/model'
 import type { CollectionStats } from '../domain/stats'
-import type { MockDataMergeResult } from '../domain/mockData'
+import type { PartBatch, RepairItem, RepairStatus } from '../domain/repairs/model'
+import type { RepairsStats } from '../domain/repairs/stats'
+import type { BatchValues, ChildItemValues, ItemPatch, NewRepairItemValues, RepairError, StatusFormValues } from '../domain/repairs/workflow'
 import type { GitHubAuth } from '../storage/github'
+
+export type DemoDataKind = 'games' | 'repairs' | 'both'
+
+export interface DemoDataResult {
+  addedGames: number
+  addedEntries: number
+  addedPlans: number
+  addedItems: number
+  addedBatches: number
+}
+
+export type RepairOutcome<T = void> = { ok: true; value: T } | { ok: false; error: RepairError }
 
 export interface CollectionContextValue {
   data: CollectionData
   stats: CollectionStats
+  repairsStats: RepairsStats
   loading: boolean
   saving: boolean
   dirty: boolean
@@ -19,7 +34,18 @@ export interface CollectionContextValue {
   repositoryReference: string
   setError: (message: string | null) => void
   replaceData: (data: CollectionData) => void
-  loadMockData: () => Omit<MockDataMergeResult, 'data'>
+  loadMockData: (kind: DemoDataKind) => DemoDataResult
+  removeDemoData: () => void
+  createRepairItem: (values: NewRepairItemValues) => RepairItem
+  updateRepairItem: (itemId: string, patch: ItemPatch) => void
+  applyRepairStatus: (itemId: string, values: StatusFormValues) => RepairOutcome
+  moveRepairItem: (itemId: string, status: RepairStatus, date: string) => void
+  setRepairStatusDate: (itemId: string, date: string) => void
+  splitRepairItem: (rootId: string, values: ChildItemValues) => RepairOutcome<RepairItem>
+  deleteRepairItem: (itemId: string) => RepairOutcome
+  addStockBatch: (values: BatchValues) => PartBatch
+  updateStockBatch: (batchId: string, values: BatchValues) => RepairOutcome
+  deleteStockBatch: (batchId: string) => RepairOutcome
   addGame: (title: string) => Game | null
   updateGame: (gameId: string, values: Partial<Pick<Game, 'title' | 'aliases' | 'notes'>>) => void
   mergeGames: (targetId: string, sourceId: string) => void
