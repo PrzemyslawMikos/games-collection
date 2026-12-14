@@ -2,6 +2,7 @@ import mockCollectionJson from '../data/mock-collection.json'
 import { parseJsonCollection } from './jsonImporter'
 import { cloneCollection, normalizeCollection, type CollectionData } from './model'
 import { normalizeTitle } from './normalize'
+import { mergeMockRepairs, removeMockRepairs } from './repairs/mockData'
 
 export interface MockDataMergeResult {
   data: CollectionData
@@ -73,4 +74,32 @@ export const mergeMockCollection = (current: CollectionData, mock = mockCollecti
   ]
 
   return { data: normalizeCollection(data), addedGames, addedEntries, addedPlans }
+}
+
+export interface MockRepairsMergeResult {
+  data: CollectionData
+  addedItems: number
+  addedBatches: number
+}
+
+export const mergeMockRepairData = (current: CollectionData): MockRepairsMergeResult => {
+  const merged = mergeMockRepairs(current.repairs)
+  return { data: normalizeCollection({ ...cloneCollection(current), repairs: merged.repairs }), addedItems: merged.addedItems, addedBatches: merged.addedBatches }
+}
+
+/** Removes exactly the demo records. Demo games stay when real copies or plans still point at them. */
+export const removeDemoData = (current: CollectionData, mock = mockCollection): CollectionData => {
+  const mockEntryIds = new Set(mock.entries.map((entry) => entry.id))
+  const mockPlanIds = new Set(mock.plans.map((plan) => plan.id))
+  const mockGameIds = new Set(mock.games.map((game) => game.id))
+  const entries = current.entries.filter((entry) => !mockEntryIds.has(entry.id))
+  const plans = current.plans.filter((plan) => !mockPlanIds.has(plan.id))
+  const referencedGameIds = new Set([...entries, ...plans].map((record) => record.gameId))
+  return normalizeCollection({
+    ...cloneCollection(current),
+    games: current.games.filter((game) => !mockGameIds.has(game.id) || referencedGameIds.has(game.id)),
+    entries,
+    plans,
+    repairs: removeMockRepairs(current.repairs),
+  })
 }

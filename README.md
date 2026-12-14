@@ -1,6 +1,10 @@
-# Kolekcja Gier
+# Retro Warsztat
 
-Polish, offline-first web application for tracking a physical video game collection.
+Polish, offline-first web application with three apps behind one launcher:
+
+- **Kolekcja Gier** (`/games`) tracks a physical video game collection.
+- **Serwis Konsol** (`/repairs`) tracks broken consoles and accessories from auction purchase, through diagnosis and repair, to sale.
+- **Ustawienia** (`/settings`) holds the shared settings: GitHub sync, theme, language, haptics, JSON backups and demo data.
 
 ## Development
 
@@ -23,7 +27,11 @@ npm run lint
 - `Game` is a canonical title with aliases and general notes.
 - `GameEntry` represents an actual physical platform/version copy. It contains price, purchase date, condition, completion, and entry notes.
 - `GamePlan` represents a planned or ordered acquisition and can be converted into a `GameEntry`.
+- `repairs.items` holds `RepairItem`s. A root item is one purchase with a single cost (item, delivery and buyer protection). Items split off a root (parts of a donor console, pieces of a bundle) have no cost of their own and run their own workflow: bought, received, diagnosed, fixed, listed, sold, plus the split, written-off, kept and used-in-repair side statuses.
+- `repairs.stock` holds `PartBatch`es bought for several repairs. A batch counts as spent when bought; a repair that uses it carries `quantity x unit price` as its cost.
+- Every item and batch gets a short code from `repairs.nextCode` (for example `C0042`, `P0013`, `S0007`) that is never reused, so it can be written on a physical label.
 
+All apps share one document (schema v3). Older v1 and v2 files are migrated on load.
 The browser keeps the working copy in IndexedDB. GitHub synchronization writes versioned `collection.json` data to a separate private repository on its `data` branch. The Pages bundle never contains collection data.
 
 ## GitHub setup
@@ -42,7 +50,3 @@ The private data repository must have a `data` branch. Create it in the reposito
 GitHub's device-flow endpoints do not allow browser CORS. Local development uses the Vite proxy automatically. The deployed Pages app uses the Cloudflare Worker proxy only for `/login/device/code` and `/login/oauth/access_token`; it does not store tokens, private keys, or collection data. Deploy it with `npx wrangler deploy` after setting the production Pages origin in `wrangler.toml`.
 
 Copy `.env.example` to `.env.local` for local development. The client ID and repository coordinates are public configuration; never put a personal access token or GitHub App private key in the frontend.
-
-## Workbook migration
-
-Use **Import i kopie** in the app to select `Kolekcja Gier V2.xlsm`. The import shows a review preview before replacing local data. Owned rows become physical entries; blank rows become planned acquisitions; `W drodze` becomes an ordered plan. Blue and orange row fills are mapped to sealed and used where the row is owned, while ambiguous non-owned colored rows are flagged for review.

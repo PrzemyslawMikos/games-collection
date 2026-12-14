@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import { createEmptyRepairs, normalizeRepairs, repairsSchema, type RepairsData } from './repairs/model'
 
-export const DATA_SCHEMA_VERSION = 2 as const
+export const DATA_SCHEMA_VERSION = 3 as const
 
 export const completionStatuses = ['not-started', 'not-completed', 'completed'] as const
 export type CompletionStatus = (typeof completionStatuses)[number]
@@ -60,6 +61,7 @@ export interface CollectionData {
   entries: GameEntry[]
   plans: GamePlan[]
   futurePlayGameIds: string[]
+  repairs: RepairsData
 }
 
 const isoDate = z.string().datetime({ offset: true })
@@ -115,10 +117,17 @@ const legacyCollectionSchema = z.object({
   ...collectionFields,
 })
 
+const v2CollectionSchema = z.object({
+  schemaVersion: z.literal(2),
+  ...collectionFields,
+  futurePlayGameIds: z.array(z.string().min(1)),
+})
+
 export const collectionSchema = z.object({
   schemaVersion: z.literal(DATA_SCHEMA_VERSION),
   ...collectionFields,
   futurePlayGameIds: z.array(z.string().min(1)),
+  repairs: repairsSchema,
 })
 
 export const makeId = (prefix: string): string => {
@@ -138,6 +147,7 @@ export const createEmptyCollection = (): CollectionData => ({
   entries: [],
   plans: [],
   futurePlayGameIds: [],
+  repairs: createEmptyRepairs(),
 })
 
 export const createGame = (title: string, timestamp = now()): Game => ({
@@ -197,7 +207,7 @@ export const normalizeCollection = (data: CollectionData): CollectionData => {
     .filter((gameId) => gameIds.has(gameId) && unfinishedGameIds.has(gameId))
     .slice(0, 5)
 
-  return { ...data, schemaVersion: DATA_SCHEMA_VERSION, futurePlayGameIds }
+  return { ...data, schemaVersion: DATA_SCHEMA_VERSION, futurePlayGameIds, repairs: normalizeRepairs(data.repairs ?? createEmptyRepairs()) }
 }
 
 export const migrateCollection = (input: unknown): CollectionData => {
@@ -207,7 +217,12 @@ export const migrateCollection = (input: unknown): CollectionData => {
 
   if (schemaVersion === 1) {
     const legacy = legacyCollectionSchema.parse(input)
-    return normalizeCollection({ ...legacy, schemaVersion: DATA_SCHEMA_VERSION, futurePlayGameIds: [] })
+    return normalizeCollection({ ...legacy, schemaVersion: DATA_SCHEMA_VERSION, futurePlayGameIds: [], repairs: createEmptyRepairs() })
+  }
+
+  if (schemaVersion === 2) {
+    const previous = v2CollectionSchema.parse(input)
+    return normalizeCollection({ ...previous, schemaVersion: DATA_SCHEMA_VERSION, repairs: createEmptyRepairs() })
   }
 
   return normalizeCollection(collectionSchema.parse(input))

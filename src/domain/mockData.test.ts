@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyCollection, createEntry, createGame } from './model'
-import { mergeMockCollection } from './mockData'
+import { mergeMockCollection, mergeMockRepairData, removeDemoData } from './mockData'
 
 describe('mock collection data', () => {
   it('merges the complete deterministic sample into an empty collection', () => {
@@ -34,5 +34,32 @@ describe('mock collection data', () => {
     expect(result.addedPlans).toBe(9)
     expect(result.data.entries.find((entry) => entry.gameId === game.id && entry.platform === ' ps4 ')).toBeDefined()
     expect(result.data.entries.filter((entry) => entry.gameId === game.id)).toHaveLength(1)
+  })
+
+  it('adds repairs demo data once, with fresh codes after existing ones', () => {
+    const current = createEmptyCollection()
+    current.repairs.nextCode = 40
+    const first = mergeMockRepairData(current)
+    const second = mergeMockRepairData(first.data)
+
+    expect(first).toMatchObject({ addedItems: 15, addedBatches: 3 })
+    expect(first.data.repairs.stock[0].code).toBe('S0040')
+    expect(second).toMatchObject({ addedItems: 0, addedBatches: 0 })
+  })
+
+  it('removes only demo records and keeps demo games that real records still use', () => {
+    const withDemo = mergeMockRepairData(mergeMockCollection(createEmptyCollection()).data).data
+    const demoGame = withDemo.games[0]
+    withDemo.entries.push(createEntry(demoGame.id, { platform: 'PS5' }))
+    const realGame = createGame('Real game')
+    withDemo.games.push(realGame)
+
+    const cleaned = removeDemoData(withDemo)
+
+    expect(cleaned.games.map((game) => game.id).sort()).toEqual([demoGame.id, realGame.id].sort())
+    expect(cleaned.entries).toHaveLength(1)
+    expect(cleaned.plans).toHaveLength(0)
+    expect(cleaned.repairs.items).toHaveLength(0)
+    expect(cleaned.repairs.stock).toHaveLength(0)
   })
 })

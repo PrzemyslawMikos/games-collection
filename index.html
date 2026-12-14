@@ -4,15 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f4efe6" />
-    <meta name="description" content="Prywatny katalog wydań fizycznych, planów zakupowych i postępu kolekcji." />
+    <meta name="description" content="Prywatny warsztat: kolekcja gier i serwis konsol w jednym miejscu." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
       const redirect = new URLSearchParams(window.location.search).get('p')
       if (redirect) {
         window.history.replaceState(null, '', '/games-collection' + redirect)
       }
     </script>
-    <title>Kolekcja Gier</title>
+    <title>Retro Warsztat</title>
   </head>
   <body>
     <div id="root"></div>

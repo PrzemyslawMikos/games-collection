@@ -48,7 +48,7 @@ export function DashboardPage() {
 
       <section className="dashboard-grid">
         <div className="panel progress-panel">
-          <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.progressEyebrow')}</p><h2>{t('dashboard.progressTitle')}</h2></div><Link className="text-link" to="/collection">{t('dashboard.openCollection')} <ArrowRight size={15} /></Link></div>
+          <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.progressEyebrow')}</p><h2>{t('dashboard.progressTitle')}</h2></div><Link className="text-link" to="/games/collection">{t('dashboard.openCollection')} <ArrowRight size={15} /></Link></div>
           <div className="progress-visual">
             <div className="progress-ring" style={{ '--progress': `${stats.ownedGames === 0 ? 0 : Math.round((stats.completedGames / stats.ownedGames) * 100)}%` } as React.CSSProperties}>
               <strong>{stats.ownedGames === 0 ? 0 : Math.round((stats.completedGames / stats.ownedGames) * 100)}%</strong><span>{t('dashboard.completedGames')}</span>
@@ -62,7 +62,7 @@ export function DashboardPage() {
         </div>
 
         <div className="panel chart-panel platform-panel">
-          <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.platformsEyebrow')}</p><h2>{t('dashboard.collectionBreakdown')}</h2></div><Link className="icon-link" to="/collection" aria-label={t('dashboard.viewCollection')}><ArrowRight size={17} /></Link></div>
+          <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.platformsEyebrow')}</p><h2>{t('dashboard.collectionBreakdown')}</h2></div><Link className="icon-link" to="/games/collection" aria-label={t('dashboard.viewCollection')}><ArrowRight size={17} /></Link></div>
           <PlatformDistributionChart data={stats.platformDistribution} />
         </div>
       </section>
@@ -94,7 +94,7 @@ export function DashboardPage() {
       </section>
 
       <section className="panel recent-panel">
-        <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.recentEyebrow')}</p><h2>{t('dashboard.recentlyUpdated')}</h2></div><Link className="text-link" to="/collection">{t('dashboard.allEntries')} <ArrowRight size={15} /></Link></div>
+        <div className="panel-heading"><div><p className="eyebrow">{t('dashboard.recentEyebrow')}</p><h2>{t('dashboard.recentlyUpdated')}</h2></div><Link className="text-link" to="/games/collection">{t('dashboard.allEntries')} <ArrowRight size={15} /></Link></div>
         {latestEntries.length === 0 ? <p className="muted-copy">{t('dashboard.readyForFirstEntry')}</p> : <div className="recent-list">{latestEntries.map((entry) => <div className="recent-row" key={entry.id}><div className="game-avatar">{gameName(entry.gameId).slice(0, 1).toUpperCase()}</div><div><strong>{gameName(entry.gameId)}</strong><span>{entry.platform} {entry.version && `· ${entry.version}`}</span></div><span className={`pill pill-${entry.completion}`}>{entry.completion === 'completed' ? t('dashboard.completedStatus') : entry.completion === 'not-completed' ? t('dashboard.notCompletedStatus') : t('dashboard.notStartedStatus')}</span><strong className="recent-price">{formatMoney(entry.price, entry.currency, locale)}</strong></div>)}</div>}
       </section>
     </div>
