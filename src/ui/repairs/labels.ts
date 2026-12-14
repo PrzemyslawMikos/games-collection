@@ -44,9 +44,6 @@ export const parseAmount = (value: string): number | null => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }
 
-export const manufacturerSeeds = ['Nintendo', 'Sony', 'Microsoft', 'Sega']
-export const platformSeeds = ['Vinted', 'Allegro', 'OLX', 'eBay']
-
 export const repairErrorKey: Record<RepairError, TranslationKey> = {
   'not-found': 'repairs.error.notFound',
   'has-children': 'repairs.error.hasChildren',
